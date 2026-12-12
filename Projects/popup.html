@@ -1,25 +1,112 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #0f0f0f;
+      --muted: #606060;
+      --line: #e5e5e5;
+      --track: #ccc;
+      --accent: #cc0000;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #212121;
+        --fg: #f1f1f1;
+        --muted: #aaaaaa;
+        --line: #3a3a3a;
+        --track: #555;
+        --accent: #ff4e45;
+      }
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: sans-serif;
-      width: 220px;
-      padding: 10px;
+      margin: 0;
+      width: 280px;
+      padding: 14px 16px;
+      font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
     }
-    button {
+    h1 { font-size: 15px; margin: 0; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+    .row + .row, .row + .field { border-top: 1px solid var(--line); }
+    .sub { color: var(--muted); font-size: 12px; }
+    #options[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+    .field { padding: 10px 0 2px; }
+    .field label { display: block; margin-bottom: 6px; }
+    select {
       width: 100%;
-      padding: 8px;
-      margin-top: 10px;
-      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
     }
+    /* Switch */
+    .switch { position: relative; width: 36px; height: 20px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch span {
+      position: absolute; inset: 0; border-radius: 20px;
+      background: var(--track); transition: background .15s; cursor: pointer;
+    }
+    .switch span::before {
+      content: ""; position: absolute; left: 2px; top: 2px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; transition: transform .15s;
+    }
+    .switch input:checked + span { background: var(--accent); }
+    .switch input:checked + span::before { transform: translateX(16px); }
+    .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <h3>YouTube Shorts</h3>
-  <p id="status">Loading...</p>
-  <button id="toggleBtn"></button>
+  <div class="row">
+    <div>
+      <h1>Block YouTube Shorts</h1>
+      <div class="sub" id="status">Loading…</div>
+    </div>
+    <label class="switch" title="Turn blocking on or off">
+      <input type="checkbox" id="enabled">
+      <span></span>
+    </label>
+  </div>
 
+  <div id="options">
+    <div class="row">
+      <div>
+        <div>Hide Shorts in feeds</div>
+        <div class="sub">Home, subscriptions, search, up next</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="hideFeed"><span></span></label>
+    </div>
+    <div class="row">
+      <div>
+        <div>Hide Shorts buttons</div>
+        <div class="sub">Sidebar entry and channel tab</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="hideNav"><span></span></label>
+    </div>
+    <div class="field">
+      <label for="redirect">When a Shorts link is opened</label>
+      <select id="redirect">
+        <option value="watch">Play it as a normal video</option>
+        <option value="home">Go to the YouTube homepage</option>
+        <option value="off">Allow it</option>
+      </select>
+    </div>
+  </div>
+
+  <script src="defaults.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

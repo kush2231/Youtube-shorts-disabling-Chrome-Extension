@@ -1,26 +1,23 @@
-const statusText = document.getElementById('status');
-const toggleBtn = document.getElementById('toggleBtn');
+// Settings changes are applied live by content.js and background.js via storage.onChanged,
+// so open YouTube tabs update instantly without a reload.
+const $ = (id) => document.getElementById(id);
+const checkboxes = ['enabled', 'hideFeed', 'hideNav'];
 
-chrome.storage.sync.get(['enabled'], (result) => {
-  const enabled = result.enabled ?? true;
-  updateUI(enabled);
-});
-
-toggleBtn.addEventListener('click', () => {
-  chrome.storage.sync.get(['enabled'], (result) => {
-    const newState = !(result.enabled ?? true);
-    chrome.storage.sync.set({ enabled: newState }, () => {
-      updateUI(newState);
-      chrome.tabs.reload();
-    });
-  });
-});
-
-function updateUI(enabled) {
-  statusText.textContent = enabled
-    ? 'Blocking is ON'
-    : 'Blocking is OFF';
-  toggleBtn.textContent = enabled
-    ? 'Disable Blocking'
-    : 'Enable Blocking';
+function render(s) {
+  for (const key of checkboxes) $(key).checked = s[key];
+  $('redirect').value = s.redirect;
+  $('status').textContent = s.enabled ? 'Blocking is ON' : 'Blocking is OFF';
+  $('options').setAttribute('aria-disabled', String(!s.enabled));
 }
+
+ysbGetSettings().then(render);
+
+for (const key of checkboxes) {
+  $(key).addEventListener('change', (e) => {
+    chrome.storage.sync.set({ [key]: e.target.checked }, () => ysbGetSettings().then(render));
+  });
+}
+
+$('redirect').addEventListener('change', (e) => {
+  chrome.storage.sync.set({ redirect: e.target.value });
+});

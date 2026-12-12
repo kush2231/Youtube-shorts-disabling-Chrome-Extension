@@ -1,0 +1,34 @@
+/*
+ * Shorts are hidden with CSS rather than removed from the DOM.
+ * - No flash: rules apply as soon as elements render.
+ * - No per-mutation JS work, so scrolling stays smooth.
+ * - Removing YouTube's own nodes can break its app; hiding cannot.
+ * Rules only apply while content.js sets the matching attribute on <html>.
+ */
+
+/* ---------- Feed: shelves and individual Shorts cards ---------- */
+html[data-ysb-feed] ytd-reel-shelf-renderer,
+html[data-ysb-feed] ytd-rich-shelf-renderer[is-shorts],
+html[data-ysb-feed] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-ysb-feed] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model),
+html[data-ysb-feed] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2),
+html[data-ysb-feed] grid-shelf-view-model:has(a[href^="/shorts/"]),
+html[data-ysb-feed] ytd-reel-item-renderer,
+html[data-ysb-feed] ytm-shorts-lockup-view-model,
+html[data-ysb-feed] ytm-shorts-lockup-view-model-v2,
+html[data-ysb-feed] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-ysb-feed] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-ysb-feed] ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+html[data-ysb-feed] ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+html[data-ysb-feed] yt-lockup-view-model:has(a[href^="/shorts/"]) {
+  display: none !important;
+}
+
+/* ---------- Navigation: sidebar entries and channel tab ---------- */
+html[data-ysb-nav] ytd-guide-entry-renderer:has(a[href^="/shorts"]),
+html[data-ysb-nav] ytd-guide-entry-renderer:has(a#endpoint[title="Shorts"]),
+html[data-ysb-nav] ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
+html[data-ysb-nav] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-ysb-nav] yt-tab-shape[tab-title="Shorts"] {
+  display: none !important;
+}
