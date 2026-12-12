@@ -2,18 +2,29 @@
   "manifest_version": 3,
   "name": "Block YouTube Shorts",
   "description": "Hide YouTube Shorts to reduce distraction and improve focus.",
-  "version": "1.0.0",
-  "permissions": ["storage", "tabs"],
+  "version": "2.0.0",
+  "minimum_chrome_version": "105",
+  "permissions": ["storage", "declarativeNetRequest"],
   "host_permissions": ["https://www.youtube.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
+      "js": ["defaults.js", "content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_start"
     }
   ],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "redirect_watch", "enabled": true, "path": "rules/redirect_watch.json" },
+      { "id": "redirect_home", "enabled": false, "path": "rules/redirect_home.json" }
+    ]
+  },
   "action": {
+    "default_title": "Block YouTube Shorts",
     "default_popup": "popup.html"
   }
-  
 }

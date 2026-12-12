@@ -1,104 +1,78 @@
-// const SHORTS_SELECTORS = [
-//   'ytd-reel-shelf-renderer',     // Home feed shorts
-//   'ytd-rich-section-renderer',  // Shorts sections
-//   'ytd-guide-entry-renderer a[href^="/shorts"]'
-// ];
+// Runs at document_start on www.youtube.com.
+// Hiding is done by styles.css; this script only toggles it and handles Shorts navigation.
+(() => {
+  const root = document.documentElement;
+  let settings = { ...YSB_DEFAULTS };
 
-// function hideShorts() {
-//   SHORTS_SELECTORS.forEach(selector => {
-//     document.querySelectorAll(selector).forEach(el => {
-//       el.remove();
-//     });
-//   });
-// }
+  const SHORTS_PATH = /^\/shorts(\/|$)/;
+  const SHORTS_ID = /^\/shorts\/([A-Za-z0-9_-]+)/;
 
-// // Block direct Shorts URLs
-// function blockShortsURL() {
-//   if (location.pathname.startsWith('/shorts')) {
-//     document.body.innerHTML = `
-//       <div style="
-//         display:flex;
-//         justify-content:center;
-//         align-items:center;
-//         height:100vh;
-//         font-size:18px;
-//         font-family:sans-serif;
-//       ">
-//         🧠 YouTube Shorts are blocked to protect your focus.
-//       </div>
-//     `;
-//   }
-// }
+  const redirectActive = () => settings.enabled && settings.redirect !== 'off';
 
-// // Observe dynamic loading
-// const observer = new MutationObserver(() => {
-//   hideShorts();
-// });
+  // Where a Shorts URL should go instead.
+  function targetFor(url) {
+    const id = url.pathname.match(SHORTS_ID);
+    return settings.redirect === 'watch' && id ? `/watch?v=${id[1]}` : '/';
+  }
 
-// chrome.storage.sync.get(['enabled'], (result) => {
-//   const enabled = result.enabled ?? true;
-//   if (!enabled) return;
-
-//   hideShorts();
-//   blockShortsURL();
-
-//   observer.observe(document.body, {
-//     childList: true,
-//     subtree: true
-//   });
-// });
-
-
-const SHORTS_SELECTORS = [
-  'ytd-reel-shelf-renderer',
-  'ytd-rich-section-renderer',
-  'a[href^="/shorts"]',
-  'ytd-mini-guide-entry-renderer:has(a[href^="/shorts"])'
-];
-
-function hideShortsGuideEntry() {
-  document.querySelectorAll('ytd-guide-entry-renderer').forEach(el => {
-    if (el.querySelector('yt-formatted-string.title')?.textContent.trim() === 'Shorts') {
-      el.remove();
+  function checkUrl() {
+    if (redirectActive() && SHORTS_PATH.test(location.pathname)) {
+      location.replace(targetFor(location));
     }
-  });
-}
-
-let lastUrl = location.href;
-
-function hideShorts() {
-  SHORTS_SELECTORS.forEach(selector => {
-    document.querySelectorAll(selector).forEach(el => el.remove());
-  });
-  hideShortsGuideEntry();
-}
-
-function blockShortsPage() {
-  if (location.pathname.startsWith('/shorts')) {
-    location.replace('/');
   }
-}
 
-// Observe DOM changes (infinite scroll + SPA updates)
-const observer = new MutationObserver(() => {
-  hideShorts();
-
-  // Detect URL change in SPA
-  if (location.href !== lastUrl) {
-    lastUrl = location.href;
-    blockShortsPage();
+  function applyAttributes() {
+    root.toggleAttribute('data-ysb-feed', settings.enabled && settings.hideFeed);
+    root.toggleAttribute('data-ysb-nav', settings.enabled && settings.hideNav);
   }
-});
 
-chrome.storage.sync.get(['enabled'], (result) => {
-  const enabled = result.enabled ?? true;
-  if (!enabled) return;
+  function apply() {
+    applyAttributes();
+    checkUrl();
+  }
 
-  hideShorts();
-  blockShortsPage();
-
-  observer.observe(document, {
-    childList: true,
-    subtree: true
+  // Apply defaults immediately so Shorts never flash while settings load.
+  applyAttributes();
+  ysbGetSettings().then((s) => {
+    settings = s;
+    apply();
   });
-});
+
+  // Live updates from the popup: no page reload needed.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync') return;
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      if (key in YSB_DEFAULTS) settings[key] = newValue ?? YSB_DEFAULTS[key];
+    }
+    apply();
+  });
+
+  // Catch plain left-clicks on Shorts links before YouTube's router opens the Shorts player.
+  // Ctrl/Cmd/middle clicks open a new tab, where the declarativeNetRequest rules redirect instead.
+  // Listen on window (capture) so this runs before any of YouTube's own click handlers.
+  window.addEventListener('click', (e) => {
+    if (!redirectActive() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((el) => el instanceof HTMLAnchorElement && el.href);
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (url.hostname !== location.hostname || !SHORTS_PATH.test(url.pathname)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    location.assign(targetFor(url));
+  }, true);
+
+  // In-app (SPA) navigation: YouTube fires these instead of full page loads.
+  for (const evt of ['yt-navigate-start', 'yt-navigate-finish']) {
+    document.addEventListener(evt, checkUrl);
+  }
+  window.addEventListener('popstate', checkUrl);
+
+  // Fallback in case YouTube renames its navigation events.
+  let lastPath = location.pathname;
+  setInterval(() => {
+    if (location.pathname !== lastPath) {
+      lastPath = location.pathname;
+      checkUrl();
+    }
+  }, 1000);
+})();
